@@ -1,23 +1,23 @@
 ---
 name: rbuild
-description: Offloads Rust crate and workspace compilation and verification (check/clippy/test) to remote GitHub Codespaces runners with zero local CPU overhead, persistent SSD caching, and automatic binary retrieval.
+description: Offloads Rust crate and workspace compilation and static/test gates (check/clippy/test) to remote GitHub Codespaces runners with zero local CPU overhead, persistent SSD caching, and automatic binary retrieval. These gates are not runtime verification.
 ---
 
-# ⚡ rbuild — Remote Rust Compiler
+# rbuild — Remote Rust Compiler
 
-Use `rbuild` whenever you need to compile a Rust project, crate, or binary without consuming local CPU, RAM, or battery. It mirrors the ergonomics of `aur-builder` / `abuild`, streaming local source code over an encrypted SSH pipe into a dedicated GitHub Codespace (4 vCPUs, 16GB RAM) backed by persistent SSD caching (`mold` linker + `sccache` + Cargo cache), then downloading the compiled binary directly into your local workspace or `~/.local/bin/`.
+Use `rbuild` whenever you need to compile a Rust project, crate, or binary without consuming local CPU, RAM, or battery. It streams local source code over an encrypted SSH pipe into a dedicated GitHub Codespace (4 vCPUs, 16GB RAM) backed by persistent SSD caching (`mold` linker + `sccache` + Cargo cache), then downloads the compiled binary directly into your local workspace or `~/.local/bin/`.
 
 ---
 
-## 🚀 When to Use
+## When to Use
 
 - **Heavy Crates**: Compiling projects with large dependency trees (Tokio, Axum, Bevy, Serde, Syn, Wasm, etc.) where local compilation takes several minutes or pegs all CPU cores.
 - **Resource Conservation**: Compiling code without maxing local CPU cores or causing fan noise and thermal throttling.
 - **Incremental Fast Builds**: Making iterative changes to code while taking advantage of persistent remote `target/` directories and `sccache` hits.
-- **Autonomous Agent Workflows**: Any AI agent tasked with building or verifying a Rust project can run `rbuild` directly.
-- **Remote Verification**: Run `cargo check`, `cargo clippy`, or `cargo test` on the remote runner with `rbuild --check`, `--clippy`, or `--test` (no binary download).
+- **Autonomous Agent Workflows**: Any AI agent tasked with building or running quality gates on a Rust project can run `rbuild` directly.
+- **Remote Quality Gates**: Run `cargo check`, `cargo clippy`, or `cargo test` on the remote runner with `rbuild --check`, `--clippy`, or `--test` (no binary download). These are gates, not runtime verification; exercise the built binary/UI separately.
 
-### ⚖️ Local vs Remote Decision Rule (Quota Awareness)
+### Local vs Remote Decision Rule (Quota Awareness)
 - **Do It Local If**:
   - The monthly or weekly free tier Codespaces duration is running low (<5–10 hours left).
   - The project is small, simple, or has minimal dependencies (where local compile finishes in a few seconds).
@@ -29,7 +29,7 @@ Use `rbuild` whenever you need to compile a Rust project, crate, or binary witho
 
 ---
 
-## 🛠️ Usage & Commands
+## Usage & Commands
 
 ### 1. Build Current Local Project (Release Mode)
 ```bash
@@ -98,7 +98,7 @@ rbuild ssh
 rbuild clean
 ```
 
-### 10. Remote Verification (no binary download)
+### 10. Remote Quality Gates (no binary download; not runtime verification)
 ```bash
 # Run `cargo check --all-targets` on the remote runner
 rbuild --check
@@ -112,35 +112,15 @@ rbuild --test
 
 ---
 
-## 🧠 How It Works Under the Hood
+## How It Works
 
-```text
-┌─────────────────────────────────┐
-│  💻 Local Machine               │
-│  $ rbuild                       │
-└──────────────┬──────────────────┘
-               │  1. Discover Cargo.toml & compute source hash
-               │  2. Stream source tarball over SSH (skipping local target/ & .git/)
-               ▼
-┌────────────────────────────────────────────────────────┐
-│  ☁️ Dedicated GitHub Codespace (4 vCPUs, 16GB RAM)     │
-│  • mold linker for sub-second linking                  │
-│  • sccache compiler cache                              │
-│  • Persistent SSD storage (incremental target/ kept)   │
-│  • Auto-purges oldest targets when storage > 80%       │
-└──────────────┬─────────────────────────────────────────┘
-               │  3. Compiles via 'cargo build --release'
-               │  4. Streams binary back over SSH
-               ▼
-┌─────────────────────────────────┐
-│  📦 target/remote/release/<bin> │
-│  (or ~/.local/bin/<bin>)        │
-└─────────────────────────────────┘
-```
+1. Discovers `Cargo.toml`, computes source hash, and streams source over SSH (skipping `target/` and `.git/`).
+2. Compiles on a dedicated GitHub Codespace (4 vCPUs, 16GB RAM, `mold` linker, `sccache`, persistent SSD cache).
+3. Streams the built binary back to `target/remote/release/<bin>` or `~/.local/bin/<bin>`.
 
 ---
 
-## ⏱️ Performance Profile
+## Performance Profile
 
 - **First Run (Cold Dependencies)**: Codespace downloads dependencies once and caches them to SSD.
 - **Subsequent Runs (Warm Cache)**: Only your modified `.rs` files are recompiled. Linking finishes in under 1 second via `mold`. Typical incremental build time: **2–4 seconds**.

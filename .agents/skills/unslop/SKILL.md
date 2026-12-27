@@ -6,9 +6,9 @@ disable-model-invocation: true
 
 # Unslop
 
-> **Karakuri override — Rule 18:** Decorative emojis are ALLOWED in README
-> headings and bullet feature lists (required by `aesthetic-readme-craft`).
-> Remove emojis only from code comments, commit messages, and inline prose.
+> **Rule 18:** Remove decorative emojis everywhere—including READMEs, code
+> comments, commit messages, and inline prose. Use crisp SVG icons or
+> Shields.io badge buttons in READMEs instead.
 
 Edit text to remove AI patterns.
 
@@ -42,7 +42,7 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 15. **Boldface overuse.** Don't bold every proper noun or acronym.
 16. **Inline-header lists.** The tell is a bold label and colon that restates the line: "**Performance:** Performance improved...". Convert those to prose. A bold lead-in that ends in a period, names the item, and is followed by genuinely new detail ("**Schema in TypeScript.** Tables live in one file.") is fine, not a tell.
 17. **Title case headings.** Use sentence case.
-18. **Decorative emojis.** Remove from code comments, commit messages, and inline prose. Exception: README headings and feature bullet lists (see Karakuri override above).
+18. **Decorative emojis.** Remove from READMEs, code comments, commit messages, and inline prose. Use clean icons or badge buttons in READMEs instead.
 19. **Curly quotes.** Replace with straight quotes.
 
 ### Communication artifacts

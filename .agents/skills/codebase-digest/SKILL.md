@@ -76,7 +76,7 @@ Every `CODEBASE.md` file must strictly follow this dense structure:
 4. **I/O & Persistence**: Domain logic delegates to `infra/` for disk/network I/O.
 5. **Exit**: Graceful shutdown with typed error codes.
 
-## 5. Verification Commands
+## 5. Build, Test & Lint Gates (Not Runtime Verification)
 \`\`\`bash
 # Build
 cargo build --release --target x86_64-unknown-linux-gnu
@@ -88,6 +88,9 @@ cargo test --all-targets
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 \`\`\`
+
+> These commands are quality gates only. They do NOT verify runtime behavior.
+> Verify by actually running the app/binary/UI per `systematic-code-verification`.
 
 ## 6. Recent Iteration Changes
 - **YYYY-MM-DD**: Concise delta of what files were added, modified, or removed.

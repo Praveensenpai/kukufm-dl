@@ -1,28 +1,21 @@
 use serde::Deserialize;
 use std::path::PathBuf;
 
-#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct ShowInfo {
     pub title: String,
-    pub description: String,
     pub author: String,
     pub language: String,
-    pub total_pages: usize,
 }
 
-#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct Episode {
     pub show_title: String,
     pub title: String,
     pub index: usize,
-    pub duration_seconds: u64,
     pub hls_url: String,
     pub cover_url: String,
     pub author: String,
-    pub language: String,
-    pub description: String,
 }
 
 impl Episode {
@@ -32,7 +25,7 @@ impl Episode {
         format!("{} - {}.m4a", clean_show, clean_title)
     }
 
-    pub fn output_path(&self, base_dir: &PathBuf) -> PathBuf {
+    pub fn output_path(&self, base_dir: &std::path::Path) -> PathBuf {
         base_dir.join(&self.show_title).join(self.output_filename())
     }
 }
@@ -46,7 +39,6 @@ pub(crate) struct RawAuthor {
 #[derive(Debug, Deserialize)]
 pub(crate) struct RawShow {
     pub title: Option<String>,
-    pub description: Option<String>,
     pub author: Option<RawAuthor>,
     pub language: Option<String>,
 }
@@ -60,7 +52,6 @@ pub(crate) struct RawContent {
 pub(crate) struct RawEpisode {
     pub index: Option<usize>,
     pub title: Option<String>,
-    pub duration_s: Option<u64>,
     pub content: Option<RawContent>,
     pub image: Option<String>,
 }
@@ -68,6 +59,5 @@ pub(crate) struct RawEpisode {
 #[derive(Debug, Deserialize)]
 pub(crate) struct ApiResponse {
     pub show: Option<RawShow>,
-    pub n_pages: Option<usize>,
     pub episodes: Option<Vec<RawEpisode>>,
 }

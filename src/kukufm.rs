@@ -25,30 +25,36 @@ impl KuKuClient {
         bail!("Could not extract show slug from URL: {}", url);
     }
 
+    async fn try_fetch_once(&self, url: &str) -> Result<Option<ApiResponse>> {
+        let resp = self.client.get(url).send().await?;
+        if resp.status().as_u16() == 404 {
+            bail!("Show or episode page not found (404)");
+        }
+        if !resp.status().is_success() {
+            return Ok(None);
+        }
+        let text = resp.text().await.context("Failed to read response body")?;
+        let api_res: ApiResponse = serde_json::from_str(&text)
+            .with_context(|| format!("Failed to parse JSON response from {url}: {text}"))?;
+        Ok(Some(api_res))
+    }
+
     async fn fetch_json(&self, url: &str) -> Result<ApiResponse> {
         for attempt in 1..=3 {
-            match self.client.get(url).send().await {
-                Ok(resp) => {
-                    if resp.status().as_u16() == 404 {
-                        bail!("Show or episode page not found (404)");
-                    }
-                    if resp.status().is_success() {
-                        let text = resp.text().await.context("Failed to read response body")?;
-                        let api_res: ApiResponse = serde_json::from_str(&text)
-                            .with_context(|| format!("Failed to parse JSON response from {}: {}", url, text))?;
-                        return Ok(api_res);
-                    }
-                }
-                Err(e) if attempt == 3 => return Err(e.into()),
-                Err(_) => {}
+            match self.try_fetch_once(url).await {
+                Ok(Some(api_res)) => return Ok(api_res),
+                Err(e) if attempt == 3 || e.to_string().contains("404") => return Err(e),
+                _ => sleep(Duration::from_secs(3)).await,
             }
-            sleep(Duration::from_secs(3)).await;
         }
-        bail!("Failed to fetch URL after 3 retries: {}", url);
+        bail!("Failed to fetch URL after 3 retries: {url}");
     }
 
     pub async fn get_show(&self, slug: &str) -> Result<ShowInfo> {
-        let url = format!("https://kukufm.com/api/v2.1/channels/{}/episodes?lang=english&page=1", slug);
+        let url = format!(
+            "https://kukufm.com/api/v2.1/channels/{}/episodes?lang=english&page=1",
+            slug
+        );
         let res = self.fetch_json(&url).await?;
 
         let show = res.show.context("Missing 'show' key in API response")?;
@@ -56,11 +62,39 @@ impl KuKuClient {
 
         Ok(ShowInfo {
             title: show.title.unwrap_or_default(),
-            description: show.description.unwrap_or_default(),
             author: author_name,
             language: show.language.unwrap_or_default(),
-            total_pages: res.n_pages.unwrap_or(1),
         })
+    }
+
+    fn collect_page_episodes(
+        show: &ShowInfo,
+        raw_eps: Vec<crate::models::RawEpisode>,
+        from_ep: usize,
+        to_ep: usize,
+        out: &mut Vec<Episode>,
+    ) -> bool {
+        for ep in raw_eps {
+            let idx = ep.index.unwrap_or(0);
+            if idx < from_ep {
+                continue;
+            }
+            if to_ep > 0 && idx > to_ep {
+                return true;
+            }
+            let Some(hls_url) = ep.content.and_then(|c| c.hls_url).filter(|u| !u.is_empty()) else {
+                continue;
+            };
+            out.push(Episode {
+                show_title: show.title.clone(),
+                title: ep.title.unwrap_or_else(|| format!("Episode - {idx}")),
+                index: idx,
+                hls_url,
+                cover_url: ep.image.unwrap_or_default(),
+                author: show.author.clone(),
+            });
+        }
+        false
     }
 
     pub async fn fetch_episodes(
@@ -70,65 +104,31 @@ impl KuKuClient {
         to_ep: usize,
     ) -> Result<(ShowInfo, Vec<Episode>)> {
         let show = self.get_show(slug).await?;
-        let per_page = 10;
-        let mut current_page = if from_ep > 0 { ((from_ep - 1) / per_page) + 1 } else { 1 };
-
+        let mut current_page = if from_ep > 0 {
+            ((from_ep - 1) / 10) + 1
+        } else {
+            1
+        };
         let mut episodes = Vec::new();
-
         loop {
             let url = format!(
-                "https://kukufm.com/api/v2.1/channels/{}/episodes?lang=english&page={}",
-                slug, current_page
+                "https://kukufm.com/api/v2.1/channels/{slug}/episodes?lang=english&page={current_page}"
             );
-
             let res = match self.fetch_json(&url).await {
                 Ok(r) => r,
                 Err(e) => {
-                    eprintln!("Error fetching JSON for page {}: {:#}", current_page, e);
+                    eprintln!("Error fetching JSON for page {current_page}: {e:#}");
                     break;
                 }
             };
-
-            let raw_eps = match res.episodes {
-                Some(eps) if !eps.is_empty() => eps,
-                _ => break,
+            let Some(raw_eps) = res.episodes.filter(|eps| !eps.is_empty()) else {
+                break;
             };
-
-            let mut reached_limit = false;
-            for ep in raw_eps {
-                let idx = ep.index.unwrap_or(0);
-                if idx < from_ep {
-                    continue;
-                }
-                if to_ep > 0 && idx > to_ep {
-                    reached_limit = true;
-                    break;
-                }
-
-                let hls = match ep.content.and_then(|c| c.hls_url) {
-                    Some(u) if !u.is_empty() => u,
-                    _ => continue,
-                };
-
-                episodes.push(Episode {
-                    show_title: show.title.clone(),
-                    title: ep.title.unwrap_or_else(|| format!("Episode - {}", idx)),
-                    index: idx,
-                    duration_seconds: ep.duration_s.unwrap_or(0),
-                    hls_url: hls,
-                    cover_url: ep.image.unwrap_or_default(),
-                    author: show.author.clone(),
-                    language: show.language.clone(),
-                    description: show.description.clone(),
-                });
-            }
-
-            if reached_limit {
+            if Self::collect_page_episodes(&show, raw_eps, from_ep, to_ep, &mut episodes) {
                 break;
             }
             current_page += 1;
         }
-
         Ok((show, episodes))
     }
 }

@@ -2,7 +2,7 @@
 name: rust-clean-code
 description: >-
   Enforces strict architecture, readability, and scalability standards for Rust codebases.
-  Mandates explicit approval before editing code, zero warning suppressions (no #[allow(...)]),
+  Mandates explicit approval before editing code, zero warning suppressions (no #[allow(...)]/#![allow(...)]/#[expect(...)]/#![expect(...)]),
   no old mod.rs (use foldername.rs), <400 lines/file, <60 lines/fn, max 3 nesting depth,
   role-based architecture (domain/, infra/, api/), DRY, and zero production unwrap()/expect().
 ---
@@ -13,25 +13,18 @@ Enforces strict production standards for Rust projects. Code must be idiomatic, 
 
 ---
 
-## 1. Explicit Approval Protocol (Before Editing Code)
+## 1. Approval & Self-Healing Contract
 
-**Never** edit any code files or apply modifications without first explaining:
-1. **WHY** you are making the proposed modification.
-2. **WHAT EFFECT or FIX** it will produce.
-3. Receiving **explicit user approval** before modifying any code.
-
-### Operational Boundaries:
-- **Initial Proposals & Feature Requests (Approval Mandatory)**: Never silently start mutating or building code without explaining the rationale, impact, and getting confirmation.
-- **Autonomous Task Execution & Error Self-Healing (Zero Permission-Seeking)**: Once approved, you own the implementation end-to-end. If an edit triggers a compiler error (`cargo check`), clippy warning (`cargo clippy`), or broken test, fix it autonomously in a closed loop. NEVER ask the user "I made an error / the test failed, may I fix it?"—resolve it autonomously until green.
-- **Autonomous Release & CI/CD Self-Healing (Zero Permission-Seeking)**: Once a release is initiated, if GitHub Actions, compilation, or packaging workflows fail due to an error introduced during release/build, fix the issue autonomously without asking permission. Deliver a verified green pipeline.
+Follow the Explicit Approval Protocol and Autonomous Self-Healing rules in `RULES.md`: explain **WHY**, **WHAT EFFECT**, and get approval before initial edits; once approved, fix any `cargo check` / `cargo clippy` / test / CI errors autonomously until green.
 
 ---
 
 ## 2. Zero Tolerance Rules (Non-Negotiable)
 
 1. **No Warning Suppressions**:
-   - **Never** add `#[allow(dead_code)]`, `#[allow(unused)]`, or `#[allow(clippy::...)]`.
-   - If code triggers a warning, fix the underlying cause immediately.
+   - **Never** use `#[allow(...)]`, `#![allow(...)]`, `#[expect(...)]`, or `#![expect(...)]` anywhere in Rust code (crate-level, module-level, item-level, or tests).
+   - That includes `dead_code`, `unused`, `warnings`, `clippy::...`, or any other lint suppression attribute.
+   - If code triggers a compiler or Clippy warning, fix the underlying cause immediately.
 2. **No Old `mod.rs` (Modern Module Style)**:
    - **Never use `mod.rs`**. Use Rust 2018+ edition file naming: `foldername.rs` placed alongside the `foldername/` directory.
    - Example: `src/domain.rs` alongside `src/domain/user.rs`, NOT `src/domain/mod.rs`.
@@ -110,15 +103,19 @@ src/
 
 ---
 
-## 6. Pre-Commit Verification Checklist
+## 6. Pre-Commit Quality Gates & Low-Local-CPU Policy
+
+- **Ensure GitHub Actions CI Checks Exist**: On every Rust repository, inspect `.github/workflows/`. If `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, or `cargo test --all-targets` are missing from the workflow, add them (with `components: clippy, rustfmt` on `dtolnay/rust-toolchain@stable`) so static checks and tests run in the cloud.
+- **Minimize Local CPU Usage**: Prefer `rbuild` (`rbuild --check`, `rbuild --clippy`, `rbuild --test`, `rbuild -i`) or GitHub Actions CI/Release workflows over running full local `cargo build --release` / `cargo test` builds. When updating an installed binary on the local machine, pull the compiled artifact from GitHub Releases rather than building `--release` locally.
+- **Not Runtime Verification**: These commands are quality gates only. Verify changed behavior by actually running the built app/binary/UI per `systematic-code-verification`.
 
 ```bash
-# 1. Format code to standard style
-cargo fmt
+# Preferred remote quality gates (zero local CPU overhead):
+rbuild --clippy
+rbuild --test
 
-# 2. Verify zero compiler or Clippy warnings
+# Local fallback (only when remote/CI is unavailable):
+cargo fmt --check
 cargo clippy --all-targets -- -D warnings
-
-# 3. Ensure all unit and integration tests pass
 cargo test --all-targets
 ```

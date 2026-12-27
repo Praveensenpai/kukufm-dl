@@ -28,9 +28,9 @@ A repository's GitHub metadata is its front door. Poor metadata kills discoverab
 - **Maximum Length**: Aim for 50–90 characters (hard limit: 120 characters).
 - **No Redundancy**: Never start with the repo name (e.g., `karakuri — A tool for...`). The repo name is already visible above the description.
 - **No Filler**: Never use phrases like:
-  - ❌ "A repository for..."
-  - ❌ "This project is intended to..."
-  - ❌ "Collection of useful scripts and tools..."
+  - Avoid "A repository for..."
+  - Avoid "This project is intended to..."
+  - Avoid "Collection of useful scripts and tools..."
 - **Action & Value Pattern**:
   - `[Adjective] [Core Entity] for [Primary Target / Use Case]`
   - `[Primary Action Verb] [Object] with [Key Differentiator]`
@@ -38,11 +38,11 @@ A repository's GitHub metadata is its front door. Poor metadata kills discoverab
 ### Good vs. Bad Examples:
 | Status | Description | Rationale |
 | :--- | :--- | :--- |
-| ❌ Bad | `my-repo - A repository that contains various miscellaneous scripts and tools` | Redundant name, filler phrasing, vague |
-| ❌ Bad | `A collection of python scripts for my daily tasks and work` | Generic, zero meaning, filler phrasing |
-| ✅ Good | `Modular skills and automated workflows for AI coding agents` | Minimal, precise domain, immediate value |
-| ✅ Good | `Fast Rust compiler offloader to Kaggle Cloud with zero local CPU load` | Clear value proposition, concise |
-| ✅ Good | `Production standards, linting, and quality guardrails for Python` | Punchy, informative, clean |
+| Bad | `my-repo - A repository that contains various miscellaneous scripts and tools` | Redundant name, filler phrasing, vague |
+| Bad | `A collection of python scripts for my daily tasks and work` | Generic, zero meaning, filler phrasing |
+| Good | `Modular skills and automated workflows for AI coding agents` | Minimal, precise domain, immediate value |
+| Good | `Fast Rust compiler offloader to GitHub Codespaces with zero local CPU load` | Clear value proposition, concise |
+| Good | `Production standards, linting, and quality guardrails for Python` | Punchy, informative, clean |
 
 ---
 

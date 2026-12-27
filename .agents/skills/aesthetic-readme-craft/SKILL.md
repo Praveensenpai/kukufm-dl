@@ -1,274 +1,187 @@
 ---
 name: aesthetic-readme-craft
 description: >-
-  Crafts stunning, aesthetic, and production-grade README.md files following the signature Praveensenpai
-  design standard: bilingual/thematic headers (Kanji/Romaji + emoji), custom badge ribbons, ASCII/Unicode
-  architecture diagrams and TUI mockups, GitHub alert callouts, categorized emoji feature lists, one-liner
-  install snippets, and crystal-clear usage workflows.
+  Crafts minimal, clean, non-dev-friendly README.md files using crisp icons and clickable
+  image/badge buttons instead of Unicode emojis or plain text links.
 ---
 
-# `aesthetic-readme-craft` Skill: Aesthetic & Production-Grade READMEs
+# `aesthetic-readme-craft` Skill: Minimal & Icon-Driven READMEs
 
-Standardizes the creation and refinement of GitHub `README.md` files into aesthetic, high-impact, visual masterpieces that immediately captivate developers and users. Inspired by the signature design language of Praveensenpai's repositories (`nielsen-tv-enabler`, `ryoiki`, `kotonoha`, `jpsan`, `toss-rs`).
-
----
-
-## 1. The Design Philosophy
-
-A generic `README.md` lists commands; an **aesthetic README** sells a craft. It communicates quality, performance, and attention to detail within the first 3 seconds of page load.
-
-### Core Tenets:
-1. **Thematic Identity**: Every project has an aesthetic icon, title, and bold punchline that immediately sets the tone.
-2. **Visual Hierarchy**: Badges, callouts, diagrams, and clear section dividers (`---`) guide the reader's eye effortlessly.
-3. **Show, Don't Just Tell**: Utilize ASCII box diagrams, Mermaid architecture flows, or TUI mockups directly beneath the header.
-4. **Zero-Friction Quickstart**: Provide a copy-pasteable 1-liner install snippet before diving into deep technical configuration.
-5. **Concrete Feature Descriptions**: No generic fluff. Every feature bullet point couples a distinct emoji with technical details in backticks.
+Standardizes `README.md` files into clean, minimal, non-dev-friendly pages using **icons** and **clickable buttons** instead of Unicode emojis or plain `"download here"` links.
 
 ---
 
-## 2. The Two Signature Layout Archetypes
+## 1. Core Design Philosophy
 
-Praveensenpai repositories follow one of two polished layout styles depending on the project type:
+A great `README.md` looks like a finished product, not a developer scratchpad. Anyone should understand what the project does in 10 seconds.
 
-### Archetype A: The Centered Hero Showcase (Daemons, Services, Orchestrators)
-*Exemplified by [`nielsen-tv-enabler`](https://github.com/Praveensenpai/nielsen-tv-enabler) and [`ryoiki`](https://github.com/Praveensenpai/ryoiki)*.
-
-- Header enclosed in `<div align="center">`
-- Project emoji + title (optionally with Japanese Kanji/Romaji)
-- Centered bold proposition block
-- Badges with `style=for-the-badge` or `style=flat-square`
-- Centered bullet navigation ribbon (`•`) for quick jumping to sections
-- Followed immediately by an Overview with a visual diagram or Mermaid flow
-
-### Archetype B: The High-Impact Left-Aligned Powerhouse (CLIs, Compilers, Tools)
-*Exemplified by [`karakuri`](https://github.com/Praveensenpai/karakuri), [`kotonoha`](https://github.com/Praveensenpai/kotonoha), and [`jpsan`](https://github.com/Praveensenpai/jpsan)*.
-
-- Clean `# <Emoji> <Name> [(<Kanji/Romaji>)] [— <Subtitle>]` header
-- Blockquote bold one-liner: `> **<High-impact proposition.>**`
-- Badge ribbon
-- High-contrast alert callout (`> [!TIP]` or `> [!WARNING]`)
-- Comprehensive introductory technical summary paragraph
-- ASCII box architecture diagram or terminal frame
+1. **Icons Over Emojis**: Never use Unicode emojis (`🚀`, `✨`, `⚡`, `🛡️`, `🌸`) in titles, headings, bullets, or callouts. Use crisp SVG icons (e.g., Iconify / Simple Icons / repo `assets/` SVGs) or Shields.io icon badges instead.
+2. **Buttons Over Plain Links**: Never write `"Download link here"` or plain text links for primary actions. Use clickable **image/icon buttons** (`[![Label](badge-or-icon-url)](target-url)`).
+3. **Minimal & Non-Dev-Friendly**: Write short, plain-language copy for everyday users. Never include ASCII/Mermaid architecture diagrams, internal function names (e.g. `mod::fn()`), chunk sizes, or database schemas.
+4. **Less Info Per Item**: Keep every feature, step, and section short—1 concise line per item.
+5. **Effortless Quickstart**: Show the Download/Install button and 1–3 simple usage examples up front. Collapse developer build steps inside `<details>`.
 
 ---
 
-## 3. Aesthetic Component Guide
+## 2. Two Clean Layout Archetypes
 
-### 3.1 Badges & Color Palette
-Use [Shields.io](https://shields.io) with consistent badge styles (`style=flat-square` or `style=for-the-badge`).
+### Archetype A: Centered Hero (Apps, Bots, Services)
+- `<div align="center">` hero block
+- Clean project icon/logo (`<img>`) + `# <Name>` heading (no emojis)
+- 1–2 sentence plain-language summary
+- Row of clickable **icon buttons** (Download, Releases, Usage, Support)
+- Compact status/platform badge row (`style=for-the-badge` or `style=flat-square`)
 
-#### Cohesive Hex Color Palette:
-| Color Tone | Hex | Use Case |
+### Archetype B: Left-Aligned Minimal (CLIs, Desktop Tools)
+- Clean `# <Name>` header (optional inline `<img src="..." width="24" align="absmiddle">` icon)
+- Bold 1-sentence blockquote value proposition
+- Clickable action buttons + compact badges
+- Short plain-language summary and quickstart
+
+---
+
+## 3. Icons & Clickable Buttons Guide
+
+### 3.1 Clickable Action Buttons (Mandatory for Links)
+Replace plain links (`[Download here](...)`) with clickable **Shields.io icon buttons** using `style=for-the-badge` and `logo=<simple-icon-slug>`:
+
+```markdown
+<div align="center">
+
+[![Download Latest](https://img.shields.io/badge/Download-Latest_Release-89b4fa?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/<owner>/<repo>/releases/latest)
+[![Quick Start](https://img.shields.io/badge/Quick_Start-Guide-a6e3a1?style=for-the-badge&logo=rocket&logoColor=1e1e2e)](#-quick-start)
+[![Documentation](https://img.shields.io/badge/Docs-Read_More-cba6f7?style=for-the-badge&logo=readthedocs&logoColor=1e1e2e)](#-usage)
+[![Report Issue](https://img.shields.io/badge/Support-Report_Bug-f38ba8?style=for-the-badge&logo=githubactions&logoColor=1e1e2e)](https://github.com/<owner>/<repo>/issues)
+
+</div>
+```
+
+For platform-specific downloads or external links (Telegram, Releases, Linux, Windows, Android), use matching icon buttons:
+
+```markdown
+[![Linux Binary](https://img.shields.io/badge/Linux-x86__64-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/<owner>/<repo>/releases/latest)
+[![Android APK](https://img.shields.io/badge/Android-Download_APK-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/<owner>/<repo>/releases/latest)
+[![Telegram](https://img.shields.io/badge/Telegram-Open_Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/<bot>)
+```
+
+### 3.2 Crisp Icons Instead of Emojis
+When adding visual markers next to titles, sections, or features, use clean SVG icons (`16px`–`20px`) via `https://api.iconify.design/` or local `assets/*.svg` files—never raw Unicode emojis:
+
+```markdown
+### <img src="https://api.iconify.design/lucide/sparkles.svg?color=%23cba6f7" width="18" height="18" align="absmiddle" /> Features
+
+| | Feature | What it does |
+| :---: | :--- | :--- |
+| <img src="https://api.iconify.design/lucide/zap.svg?color=%23f9e2af" width="16" height="16" /> | **Instant Setup** | Starts working immediately with zero config. |
+| <img src="https://api.iconify.design/lucide/shield-check.svg?color=%23a6e3a1" width="16" height="16" /> | **Safe by Default** | Keeps your existing files and settings intact. |
+| <img src="https://api.iconify.design/lucide/search.svg?color=%2389b4fa" width="16" height="16" /> | **Fast Search** | Finds what you need in milliseconds. |
+```
+
+If external icon URLs are undesirable, use clean **icon-free headings** paired with **Shields.io badge buttons**—never fall back to Unicode emojis.
+
+### 3.3 Cohesive Catppuccin / Dark-Friendly Palette
+| Tone | Hex | Use Case |
 | :--- | :--- | :--- |
-| **Rust Orange** | `DEA584` / `orange` | Rust language badge |
-| **Python Blue/Yellow** | `3776AB` | Python runtime |
-| **Linux Yellow** | `FCC624` | Platform badge |
-| **Catppuccin Lavender** | `cba6f7` | Release tag badge |
-| **Catppuccin Mint** | `a6e3a1` | CI status badge (passing) |
-| **Catppuccin Blue** | `89b4fa` | License badge (MIT / Apache) |
-| **Catppuccin Pink** | `f38ba8` | NLP / Special framework badge |
-| **Catppuccin Teal** | `94e2d5` | Architecture (x86_64 / aarch64) |
+| **Lavender** | `cba6f7` | Release / Version button |
+| **Blue** | `89b4fa` | Primary Download / Docs button |
+| **Mint** | `a6e3a1` | Quick Start / Passing status |
+| **Peach / Rust** | `DEA584` | Rust / Core tech badge |
+| **Pink** | `f38ba8` | Issues / Community button |
+| **Linux Yellow** | `FCC624` | Linux download button |
 
-#### Example Badge Row:
-```markdown
-[![Latest Release](https://img.shields.io/github/v/release/Praveensenpai/<repo>?style=for-the-badge&color=blue)](https://github.com/Praveensenpai/<repo>/releases)
-[![Rust Edition](https://img.shields.io/badge/Rust-2024%20Edition-DEA584?style=for-the-badge&logo=rust)](https://www.rust-lang.org/)
-[![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/Praveensenpai/<repo>)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
-```
+### 3.4 Showcase & Screenshots (For Visual Apps)
+When an app has a visual UI (mobile, desktop, web, TUI, or bot flows), include a clean **Showcase** section with enough real screenshots to cover all key pages and usage flows—not excessive, just enough so a user can see every main screen at a glance.
 
-### 3.2 Navigation Jump-Links Ribbon
-For comprehensive projects, provide a centered quick-navigation ribbon directly beneath badges:
-```markdown
-[⚡ Quick Install](#-quick-1-click-install) • [✨ Features](#-key-features) • [🔄 Architecture](#-architecture--workflow) • [💻 CLI Usage](#-cli-usage) • [⚙️ Configuration](#%EF%B8%8F-configuration)
-```
-
-### 3.3 GitHub Alert Callouts
-Strategically place native GitHub markdown alerts to highlight crucial guarantees or beta warnings:
+Arrange screenshots in a compact Markdown grid (2–3 columns for mobile/portrait, 1–2 for desktop/web):
 
 ```markdown
-> [!TIP]
-> **Zero SSH · Zero Reverse Shells · Zero Open Ports · 100% Free**
-> Operates entirely through official asynchronous batch jobs. Your local machine stays 100% idle with cold fans and zero RAM thrashing.
+## Showcase
+
+| Home | Search | Settings |
+| :---: | :---: | :---: |
+| <img src="assets/home.png" width="220" alt="Home screen" /> | <img src="assets/search.png" width="220" alt="Search screen" /> | <img src="assets/settings.png" width="220" alt="Settings screen" /> |
 ```
 
-```markdown
-> [!WARNING]
-> **🚧 Project Status: Active Beta / Under Heavy Development**
-> Features and APIs are evolving rapidly. Expect breaking changes and report any issues on the tracker.
+### 3.5 What to Skip (Hard Rules)
+- **Zero Unicode emojis**: No emojis in headings, feature bullets, callouts, or footers.
+- **No plain text action links**: Never write `"Download link here"` or `"Click here to install"`; use a clickable icon button.
+- **No ASCII/Mermaid architecture diagrams**: Never draw flowcharts or pipelines showing internal calls, cache hits/misses, chunk sizes, or database tables.
+- **No dev-internal jargon**: Do not mention internal function names, buffer sizes, or storage schemas unless the repo is strictly a developer library.
+
+---
+
+## 4. Minimal Installation & Usage Template
+
+````markdown
+## Quick Start
+
+[![Download Latest](https://img.shields.io/badge/Download-Latest_Release-89b4fa?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/<owner>/<repo>/releases/latest)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/install.sh | bash
 ```
 
-### 3.4 Visual Diagrams & ASCII Boxes
+<details>
+<summary>Build from source (developers)</summary>
 
-#### A. Mermaid Workflow Diagram:
-Use `flowchart TD` or `sequenceDiagram` to visualize state machine transitions, daemon polling loops, or async tasks:
-```mermaid
-flowchart TD
-    Start([Daemon Start]) --> Cache{Cached IP\nReachable?}
-    Cache -- Yes --> Ready[Connect via ADB]
-    Cache -- No --> Scan[Scan /24 Subnet for Port 5555]
-    Scan --> Ready
-    Ready --> Check{Service Active?}
-    Check -- No --> Enable[Re-enable Service]
-    Check -- Yes --> Sleep[Sleep check_interval]
-    Enable --> Sleep
-    Sleep --> Ready
+```bash
+git clone https://github.com/<owner>/<repo>.git
+cd <repo> && cargo build --release
 ```
 
-#### B. Unicode Box-Drawing Architecture Flow:
-Use clean box characters (`┌─┐`, `│ │`, `└─┘`, `▼`, `·`) in ````text` blocks for data pipelines or network transitions:
-````text
-┌─────────────────────────┐
-│   💻 Local Workstation  │
-│   · CLI Invocation      │
-└────────────┬────────────┘
-             │  1. In-memory tarball packaging (< 0.1s)
-             ▼
-┌─────────────────────────┐
-│   ☁️ Remote Cloud API   │
-│   · Authenticated Push  │
-└────────────┬────────────┘
-             │  2. Provisions isolated 30 GB container
-             ▼
-┌──────────────────────────────────────────────────────────┐
-│   ⚡ Cloud Compute Node (30 GB RAM · Mold Linker)        │
-│   · Compiles release binary                              │
-└────────────┬─────────────────────────────────────────────┘
-             │  3. Resilient chunked stream download
-             ▼
-┌─────────────────────────┐
-│   📁 target/release/    │
-│   · Ready to execute!   │
-└─────────────────────────┘
+</details>
+
+---
+
+## Usage
+
+```bash
+<tool> <real-example>
+```
 ````
 
-### 3.5 Feature Presentation
-
-#### Option 1: Feature Matrix Table (Best for Daemons & Complex Utilities)
-```markdown
-## ✨ Key Features
-
-| Feature | Description |
-|---|---|
-| **🤖 Survey Auto-Dismissal** | Scans for modal dialogs, calculates checkbox coordinates, picks a member, and restores playback. |
-| **🛡️ Safe & Non-Destructive** | Preserves all existing accessibility services by appending rather than replacing. |
-| **🔍 Subnet Auto-Scanning** | Scans all 254 local hosts in parallel over port `5555` to find target devices automatically. |
-| **⚡ Fast IP Caching** | Caches verified IP addresses for instantaneous subsequent connections. |
-```
-
-#### Option 2: Curated Emoji Bullet List (Best for CLIs & Language Tools)
-```markdown
-## ⚡ Key Features
-
-- **⚡ Sub-Millisecond Morphological Analysis**: Powered by the official [`sudachi.rs`](https://github.com/WorksApplications/sudachi.rs) engine.
-- **🎯 Smart Candidate Filtering**: Identifies sentences containing exactly 1 unknown word and ranks by frequency.
-- **🖥️ 100% Terminal TUI**: Fully keyboard-driven interactive review using arrow keys `↑`/`↓` and `Enter`.
-- **🎧 Non-Blocking Audio Playback**: Background audio daemon—zero terminal freeze or input locking.
-- **📦 Embedded Zero-Dependency Database**: Local SQLite storage for card history and dictionary caches.
-```
-
-### 3.6 Curated Emojis Vocabulary
-
-| Emoji | Context | Example |
-| :---: | :--- | :--- |
-| `🌸` / `⛩️` | Japanese aesthetic, culture, anime, cleanup | `🌸 言の葉 (kotonoha)` / `⛩️ 浄化 (jpsan)` |
-| `⚡` / `🚀` | Blazing speed, instant execution, one-click install | `⚡ Instant & Lossless` |
-| `🛡️` / `🔒` | Safety, permission handling, non-destructive logic | `🛡️ Zero Network Configuration` |
-| `🤖` / `🎯` | Automation, smart heuristics, auto-detection | `🤖 Automated Survey Dismissal` |
-| `📦` | Packaging, embedded databases, standalone binaries | `📦 Embedded SQLite Database` |
-| `🔍` / `🔎` | Scanning, probing, search, inspection | `🔍 Subnet Auto-Scanning` |
-| `🧹` / `🗑️` | Cleanup, sanitization, purges, trash management | `🧹 Clean Filename Sanitizer` |
-| `🖥️` / `🎨` | Terminal UI, aesthetic banners, interactive TUI | `🖥️ 100% Terminal TUI` |
-| `🔄` / `♻️` | Retry logic, persistence, background sync | `🔄 Resilient Chunked Downloader` |
-| `🪄` | Magic one-liner installers | `### 🪄 One-Liner Magic (Recommended)` |
-
 ---
 
-## 4. Production Installation & Usage Patterns
+## 5. Configuration (Optional)
 
-Every aesthetic README must provide both an effortless one-liner and a clean build-from-source block:
+Skip this section if defaults work out of the box. If needed, show only the few settings users actually touch:
 
-```markdown
-## 🚀 Quick Start
+````markdown
+## Configuration
 
-### 🪄 One-Liner Magic (Recommended)
-
-Install `<project>` in seconds with automatic shell completion setup:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Praveensenpai/<repo>/main/install.sh | bash
-```
-
-<br>
-
-### 🛠️ Building From Source
-
-```bash
-git clone https://github.com/Praveensenpai/<repo>.git
-cd <repo>
-cargo build --release
-install -Dm 755 target/release/<binary> ~/.local/bin/<binary>
-```
-```
-
----
-
-## 5. Configuration Block Blueprint
-
-For applications with configuration files, present a fully annotated configuration block with realistic defaults and command-line override options:
-
-```markdown
-## ⚙️ Configuration
-
-Settings are stored at `~/.config/<repo>/config.toml` and created automatically on first run:
+Edit `~/.config/<repo>/config.toml` if needed:
 
 ```toml
-# Target host address ("auto" triggers automatic subnet scan)
+# Auto-detect target on startup
 host = "auto"
 
-# Daemon check interval in seconds
-check_interval_secs = 5
-
-# Enable automated dialog dismissal
+# Automatically dismiss popups
 auto_dismiss_prompts = true
-
-# Backoff interval in seconds when device is unreachable
-offline_retry_secs = 45
 ```
-
-### CLI Overrides
-Any configuration setting can be overridden at runtime:
-- `-c, --config <FILE>`: Path to custom configuration file
-- `-t, --interval <SECS>`: Check interval override
-- `-v, --verbose`: Enable detailed debug logging
-```
+````
 
 ---
 
-## 6. License & Attribution Footer
+## 6. License
 
-End every README with a clean, dignified license statement:
+End with a clean license badge/line without emojis:
 
 ```markdown
 ---
 
-## 📜 License
+## License
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT License](LICENSE-MIT) at your option.  
-© Praveen Senpai ([@Praveensenpai](https://github.com/Praveensenpai))
+Dual-licensed under [Apache-2.0](LICENSE) or [MIT](LICENSE) (or link separate `LICENSE-APACHE` / `LICENSE-MIT` files if present). Copyright Author ([@handle](https://github.com/handle))
 ```
 
 ---
 
-## 7. Pre-Flight README Quality Checklist
+## 7. Pre-Flight Quality Checklist
 
 Before finalizing any `README.md`:
-- [ ] **Thematic Header**: Does the title feature an evocative emoji, clear project name, and optional Japanese aesthetic branding?
-- [ ] **Bold Value Proposition**: Is there a bold 1-2 sentence statement summarizing the core value immediately below the title?
-- [ ] **Badges**: Are shields.io badges styled cohesively with matching hex codes?
-- [ ] **Visual Diagram**: Is there an ASCII flow diagram, Mermaid chart, or TUI screenshot illustrating the architecture?
-- [ ] **Alert Callout**: Is a `> [!TIP]` or `> [!WARNING]` present to highlight key zero-friction wins or caveats?
-- [ ] **Feature Section**: Are features formatted with dedicated emojis and concrete technical explanations in backticks?
-- [ ] **Quick Install**: Is there a `🪄 One-Liner Magic` curl command provided?
-- [ ] **Real-world Usage**: Are commands well-commented with realistic parameters rather than placeholder `<foo> <bar>`?
-- [ ] **Dividers & Rhythm**: Are sections cleanly separated by `---` with balanced spacing?
+- [ ] **Zero Emojis**: Are all headings, features, callouts, and links completely free of Unicode emojis?
+- [ ] **Icons & Image Buttons**: Are primary actions (Download, Releases, Usage, Support) rendered as clickable image/icon buttons rather than plain text links?
+- [ ] **Scannable in 10 Seconds**: Is every section minimal with less info per item?
+- [ ] **Non-Dev-Friendly**: Plain language throughout, with build-from-source collapsed in `<details>`?
+- [ ] **Visual Showcase (If UI App)**: Does it include enough clean screenshots to cover all main pages and usage flows?
+- [ ] **No Diagrams / Internals**: Free of ASCII/Mermaid flowcharts, function names, chunk sizes, and DB schemas?
