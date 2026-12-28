@@ -127,7 +127,7 @@ karakuri ensure /path/to/project
 | Stack | Skills installed |
 | :--- | :--- |
 | **Generic** (always) | `aesthetic-readme-craft`, `git-release-craft`, `git-repo-craft`, `codebase-digest`, `systematic-code-verification`, `karakuri`, `unslop`, `opendesignmd` |
-| **Rust** | `rust-clean-code`, `rbuild` |
+| **Rust** | `rust-clean-code` |
 | **Python** | `python-clean-code`, `rust-style-python` |
 | **Mobile** | `compose-clean-code`, `android-app-testing` |
 | **Shell** | `bash-clean-code` |

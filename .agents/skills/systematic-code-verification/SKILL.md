@@ -50,7 +50,7 @@ Code must build cleanly with zero warnings and zero errors:
 
 | Language / Stack | Mandatory Static Check Commands |
 | :--- | :--- |
-| **Rust** | `rbuild --check` / `rbuild --clippy` (or CI)<br>Local fallback: `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` |
+| **Rust** | GitHub Actions CI: `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` |
 | **Python** | `uv run ruff check`<br>`uv run mypy .`<br>`uv run ruff format --check` |
 | **TypeScript / JS** | `npx tsc --noEmit`<br>`npm run lint` or `npx eslint .` |
 | **Go** | `go vet ./...`<br>`golangci-lint run` |
@@ -59,7 +59,7 @@ Code must build cleanly with zero warnings and zero errors:
 
 ### Gate 2: Automated Tests
 Run automated test suites to catch regressions:
-- **Rust**: Prefer `rbuild --test` or GitHub Actions CI (`cargo test --all-targets`) to minimize local CPU usage; run local `cargo test --all-targets` only if remote/CI is unavailable.
+- **Rust**: Prefer GitHub Actions CI (`cargo test --all-targets`) to minimize local CPU usage; run local `cargo test --all-targets` only if CI is unavailable.
 - **Python**: `uv run pytest -v`
 - **TypeScript / JS**: `npm test` or `pnpm test` or `bun test`
 - **Go**: `go test -v ./...`

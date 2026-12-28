@@ -41,7 +41,7 @@ A repository's GitHub metadata is its front door. Poor metadata kills discoverab
 | Bad | `my-repo - A repository that contains various miscellaneous scripts and tools` | Redundant name, filler phrasing, vague |
 | Bad | `A collection of python scripts for my daily tasks and work` | Generic, zero meaning, filler phrasing |
 | Good | `Modular skills and automated workflows for AI coding agents` | Minimal, precise domain, immediate value |
-| Good | `Fast Rust compiler offloader to GitHub Codespaces with zero local CPU load` | Clear value proposition, concise |
+| Good | `Fast CLI file organizer written in Rust with zero runtime dependencies` | Clear value proposition, concise |
 | Good | `Production standards, linting, and quality guardrails for Python` | Punchy, informative, clean |
 
 ---

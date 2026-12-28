@@ -106,15 +106,11 @@ src/
 ## 6. Pre-Commit Quality Gates & Low-Local-CPU Policy
 
 - **Ensure GitHub Actions CI Checks Exist**: On every Rust repository, inspect `.github/workflows/`. If `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, or `cargo test --all-targets` are missing from the workflow, add them (with `components: clippy, rustfmt` on `dtolnay/rust-toolchain@stable`) so static checks and tests run in the cloud.
-- **Minimize Local CPU Usage**: Prefer `rbuild` (`rbuild --check`, `rbuild --clippy`, `rbuild --test`, `rbuild -i`) or GitHub Actions CI/Release workflows over running full local `cargo build --release` / `cargo test` builds. When updating an installed binary on the local machine, pull the compiled artifact from GitHub Releases rather than building `--release` locally.
+- **Minimize Local CPU Usage**: Prefer GitHub Actions CI/Release workflows over running full local `cargo build --release` / `cargo test` builds. When updating an installed binary on the local machine, pull the compiled artifact from GitHub Releases rather than building `--release` locally.
 - **Not Runtime Verification**: These commands are quality gates only. Verify changed behavior by actually running the built app/binary/UI per `systematic-code-verification`.
 
 ```bash
-# Preferred remote quality gates (zero local CPU overhead):
-rbuild --clippy
-rbuild --test
-
-# Local fallback (only when remote/CI is unavailable):
+# Local checks (when CI is unavailable):
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --all-targets
