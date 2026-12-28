@@ -2,18 +2,30 @@
 name = "kukufm-dl"
 version = "0.5.0"
 edition = "2021"
-description = "A lightning-fast Rust tool to download premium Kukufm content"
+description = "Desktop downloader for KukuFM episodes built with Rust and iced"
 license = "MIT"
 
 [dependencies]
-clap = { version = "4.5", features = ["derive"] }
-reqwest = { version = "0.12", features = ["json", "cookies"] }
-tokio = { version = "1.40", features = ["full"] }
+anyhow = "1.0"
+futures = "0.3"
+iced = { version = "0.14", features = ["tokio", "image", "svg"] }
+lofty = "0.21"
+m3u8-rs = "6.0"
+open = "5.4"
+reqwest = { version = "0.12", default-features = false, features = ["cookies", "json", "rustls-tls"] }
+rfd = "0.18"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-m3u8-rs = "6.0"
-lofty = "0.21"
-futures = "0.3"
-anyhow = "1.0"
-indicatif = "0.17"
-console = "0.15"
+tokio = { version = "1.40", features = ["fs", "io-util", "macros", "rt-multi-thread", "sync", "time"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0
+
+[profile.release]
+strip = "symbols"
+lto = "thin"
+opt-level = "s"
+panic = "abort"

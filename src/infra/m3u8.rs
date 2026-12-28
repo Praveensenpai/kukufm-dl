@@ -17,7 +17,6 @@ impl M3U8Parser {
 
     pub async fn get_stream_urls(&self, hls_url: &str) -> Result<Vec<String>> {
         let resp = self.client.get(hls_url).send().await?.bytes().await?;
-
         let playlist_url = match m3u8_rs::parse_playlist(&resp) {
             Ok((_, Playlist::MasterPlaylist(pl))) => {
                 let variant = pl.variants.first().context("Empty master playlist")?;
@@ -25,10 +24,10 @@ impl M3U8Parser {
                 if let Some(pos) = base.rfind('/') {
                     base.truncate(pos + 1);
                 }
-                format!("{}{}", base, variant.uri)
+                format!("{base}{}", variant.uri)
             }
             Ok((_, Playlist::MediaPlaylist(_))) => hls_url.to_string(),
-            Err(e) => bail!("Failed to parse master M3U8 playlist: {:?}", e),
+            Err(e) => bail!("Failed to parse master M3U8 playlist: {e:?}"),
         };
 
         let media_bytes = self.client.get(&playlist_url).send().await?.bytes().await?;
@@ -38,20 +37,17 @@ impl M3U8Parser {
         }
 
         match m3u8_rs::parse_playlist(&media_bytes) {
-            Ok((_, Playlist::MediaPlaylist(pl))) => {
-                let urls = pl
-                    .segments
-                    .into_iter()
-                    .map(|seg| {
-                        if seg.uri.starts_with("http://") || seg.uri.starts_with("https://") {
-                            seg.uri
-                        } else {
-                            format!("{}{}", base_media, seg.uri)
-                        }
-                    })
-                    .collect();
-                Ok(urls)
-            }
+            Ok((_, Playlist::MediaPlaylist(pl))) => Ok(pl
+                .segments
+                .into_iter()
+                .map(|seg| {
+                    if seg.uri.starts_with("http://") || seg.uri.starts_with("https://") {
+                        seg.uri
+                    } else {
+                        format!("{base_media}{}", seg.uri)
+                    }
+                })
+                .collect()),
             _ => bail!("Failed to parse media M3U8 playlist"),
         }
     }

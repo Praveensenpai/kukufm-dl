@@ -1,11 +1,12 @@
 use serde::Deserialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ShowInfo {
     pub title: String,
     pub author: String,
     pub language: String,
+    pub cover_url: String,
 }
 
 #[derive(Debug, Clone)]
@@ -22,15 +23,64 @@ impl Episode {
     pub fn output_filename(&self) -> String {
         let clean_show = self.show_title.replace('/', "-");
         let clean_title = self.title.replace('/', "-");
-        format!("{} - {}.m4a", clean_show, clean_title)
+        format!("{clean_show} - {clean_title}.m4a")
     }
 
-    pub fn output_path(&self, base_dir: &std::path::Path) -> PathBuf {
+    pub fn output_path(&self, base_dir: &Path) -> PathBuf {
         base_dir.join(&self.show_title).join(self.output_filename())
     }
 }
 
-// Raw API Serde types with permissive Option fields
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CookieMode {
+    LocalFile,
+    RemoteUrl,
+    InlineString,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EpisodeStage {
+    Queued,
+    Playlist,
+    Downloading,
+    Merging,
+    Tagging,
+    Done(u64),
+    Failed(String),
+    Cancelled,
+}
+
+impl EpisodeStage {
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::Queued => "QUEUED",
+            Self::Playlist => "PLAYLIST",
+            Self::Downloading => "FETCHING",
+            Self::Merging => "MERGING",
+            Self::Tagging => "TAGGING",
+            Self::Done(_) => "DONE",
+            Self::Failed(_) => "ERROR",
+            Self::Cancelled => "STOPPED",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum DownloadEvent {
+    EpisodeStage {
+        index: usize,
+        stage: EpisodeStage,
+        progress: f32,
+    },
+    Log(String),
+    Finished {
+        completed: usize,
+        total_bytes: u64,
+        cancelled: bool,
+        elapsed_secs: f32,
+    },
+}
+
 #[derive(Debug, Deserialize)]
 pub(crate) struct RawAuthor {
     pub name: Option<String>,
@@ -41,6 +91,7 @@ pub(crate) struct RawShow {
     pub title: Option<String>,
     pub author: Option<RawAuthor>,
     pub language: Option<String>,
+    pub image: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

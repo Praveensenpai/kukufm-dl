@@ -1,12 +1,10 @@
-//! Self-update command and 24-hour background release check via GitHub Releases.
+//! Self-update helpers and 24-hour GitHub Releases check for the desktop app.
 
 use std::env;
 use std::fs;
-use std::io::{self, IsTerminal, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::mpsc::{self, Receiver};
-use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 mod json;
@@ -123,9 +121,8 @@ pub fn parse_release_json(raw: &str, os: &str, arch: &str) -> Result<ReleaseInfo
 }
 
 fn select_asset(assets: &[(String, String)], os: &str, arch: &str) -> Option<String> {
-    if !PREFERRED_ASSET.is_empty() {
-        let exact = assets.iter().find(|(name, _)| name == PREFERRED_ASSET);
-        if let Some((_, url)) = exact {
+    if let Some((_, url)) = assets.iter().find(|(name, _)| name == PREFERRED_ASSET) {
+        if os == "linux" && arch == "x86_64" {
             return Some(url.clone());
         }
     }
@@ -141,20 +138,12 @@ fn select_asset(assets: &[(String, String)], os: &str, arch: &str) -> Option<Str
     };
     assets.iter().find_map(|(name, url)| {
         let lower = name.to_ascii_lowercase();
-        if lower.ends_with(".sha256")
-            || lower.ends_with(".sig")
-            || lower.ends_with(".asc")
-            || lower.ends_with(".txt")
-        {
-            return None;
-        }
-        let has_os = os_tokens.iter().any(|t| lower.contains(t));
-        let has_arch = arch_tokens.iter().any(|t| lower.contains(t));
-        if has_os && has_arch {
-            Some(url.clone())
-        } else {
-            None
-        }
+        let skip = [".sha256", ".sig", ".asc", ".txt"]
+            .iter()
+            .any(|ext| lower.ends_with(ext));
+        let ok_os = os_tokens.iter().any(|t| lower.contains(t));
+        let ok_arch = arch_tokens.iter().any(|t| lower.contains(t));
+        (!skip && ok_os && ok_arch).then(|| url.clone())
     })
 }
 
@@ -181,6 +170,9 @@ pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
 }
 
 pub fn check_update_if_due() -> Option<ReleaseInfo> {
+    if env::var_os(NO_CHECK_ENV).is_some() {
+        return None;
+    }
     let path = update_state_path();
     let mut state = load_update_state(&path);
     let now = unix_now();
@@ -193,31 +185,12 @@ pub fn check_update_if_due() -> Option<ReleaseInfo> {
     is_newer_version(current_version(), &release.version).then_some(release)
 }
 
-pub fn spawn_background_check() -> Option<Receiver<ReleaseInfo>> {
-    if env::var_os(NO_CHECK_ENV).is_some() || !io::stderr().is_terminal() {
-        return None;
-    }
-    let (tx, rx) = mpsc::channel();
-    thread::spawn(move || {
-        if let Some(release) = check_update_if_due() {
-            let _ = tx.send(release);
-        }
-    });
-    Some(rx)
-}
-
-pub fn report_if_ready(rx: Option<Receiver<ReleaseInfo>>) {
-    let Some(receiver) = rx else {
-        return;
-    };
-    let Ok(release) = receiver.try_recv() else {
-        return;
-    };
-    eprintln!(
-        "\nUpdate available: {BIN_NAME} v{} -> v{}. Run '{BIN_NAME} update' to install.",
-        current_version(),
-        release.version
-    );
+pub fn install_current_exe(release: &ReleaseInfo) -> Result<PathBuf, String> {
+    let exe = env::current_exe()
+        .and_then(|p| p.canonicalize().or(Ok(p)))
+        .map_err(|e| format!("locate current executable failed: {e}"))?;
+    install_release_to(release, &exe)?;
+    Ok(exe)
 }
 
 pub fn install_release_to(release: &ReleaseInfo, target_exe: &Path) -> Result<(), String> {
@@ -322,41 +295,6 @@ fn set_executable(path: &Path) -> Result<(), String> {
 #[cfg(not(unix))]
 fn set_executable(_path: &Path) -> Result<(), String> {
     Ok(())
-}
-
-pub fn run_update_cli(auto_yes: bool) -> Result<(), String> {
-    println!("Checking for {BIN_NAME} updates...");
-    let release = fetch_latest_release()?;
-    let current = current_version();
-    if !is_newer_version(current, &release.version) {
-        println!("{BIN_NAME} is already up to date (v{current}).");
-        return Ok(());
-    }
-    if !auto_yes && !confirm_update(current, &release.version) {
-        println!("Update cancelled.");
-        return Ok(());
-    }
-    let exe = env::current_exe()
-        .and_then(|p| p.canonicalize().or(Ok(p)))
-        .map_err(|e| format!("locate current executable failed: {e}"))?;
-    println!("Downloading {BIN_NAME} v{}...", release.version);
-    install_release_to(&release, &exe)?;
-    println!(
-        "Updated {BIN_NAME} from v{current} to v{} ({})",
-        release.version,
-        exe.display()
-    );
-    Ok(())
-}
-
-fn confirm_update(current: &str, latest: &str) -> bool {
-    print!("New update available (v{current} -> v{latest}). Update now? [y/N] ");
-    let _ = io::stdout().flush();
-    let mut input = String::new();
-    if io::stdin().read_line(&mut input).is_err() {
-        return false;
-    }
-    matches!(input.trim().to_ascii_lowercase().as_str(), "y" | "yes")
 }
 
 fn unix_now() -> u64 {
