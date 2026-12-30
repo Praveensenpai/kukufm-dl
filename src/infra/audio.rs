@@ -10,6 +10,8 @@ use std::process::Command;
 
 use crate::domain::models::Episode;
 
+pub const CONCAT_LIST_FILENAME: &str = "file_list.txt";
+
 pub struct AudioProcessor {
     downloader: Client,
 }
@@ -32,7 +34,7 @@ impl AudioProcessor {
         output_path: &Path,
         temp_dir: &Path,
     ) -> Result<()> {
-        let concat_list_path = temp_dir.join("file_list.txt");
+        let concat_list_path = temp_dir.join(CONCAT_LIST_FILENAME);
         let mut list_file = fs::File::create(&concat_list_path)?;
         for seg in segments {
             let abs_path = fs::canonicalize(seg)?;

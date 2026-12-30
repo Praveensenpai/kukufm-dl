@@ -2122,7 +2122,7 @@ source = "git+https://github.com/Praveensenpai/koushin.git?tag=v0.1.0#8f876b7445
 
 [[package]]
 name = "kukufm-dl"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "futures",

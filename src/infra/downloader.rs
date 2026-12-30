@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
@@ -8,10 +8,10 @@ use tokio::sync::{mpsc, Semaphore};
 use tokio::task::JoinSet;
 
 use crate::domain::models::{DownloadEvent, Episode, EpisodeStage};
-use crate::infra::audio::AudioProcessor;
+use crate::infra::audio::{AudioProcessor, CONCAT_LIST_FILENAME};
 use crate::infra::client::HttpClientPair;
 use crate::infra::m3u8::M3U8Parser;
-use crate::infra::utils::{delete_all_temp_folders, make_dirs};
+use crate::infra::utils::{make_dirs, OwnedTempDir};
 
 pub struct DownloadJob {
     pub episodes: Vec<Episode>,
@@ -48,12 +48,7 @@ impl EpisodeWorker {
             .get_stream_urls(&ep.hls_url)
             .await
             .context("Failed to parse HLS playlist")?;
-        let temp_dir = self
-            .base_dir
-            .join(&ep.show_title)
-            .join("temp")
-            .join(format!("ep_{}", ep.index));
-        fs::create_dir_all(&temp_dir)?;
+        let temp_dir = OwnedTempDir::create(ep.index)?;
         let segments = self.fetch_segments(ep.index, urls, &temp_dir).await?;
         self.finalize_episode(&ep, &segments, &temp_dir).await
     }
@@ -62,7 +57,7 @@ impl EpisodeWorker {
         &self,
         ep_index: usize,
         urls: Vec<String>,
-        temp_dir: &Path,
+        temp_dir: &OwnedTempDir,
     ) -> Result<Vec<PathBuf>> {
         let total = urls.len().max(1) as f32;
         let sem = Arc::new(Semaphore::new(10));
@@ -71,7 +66,8 @@ impl EpisodeWorker {
             let parser = Arc::clone(&self.parser);
             let permit = Arc::clone(&sem);
             let cancel = Arc::clone(&self.cancel);
-            let seg_path = temp_dir.join(format!("{idx:05}.ts"));
+            let seg_path = temp_dir.path().join(format!("{idx:05}.ts"));
+            temp_dir.register_file(&seg_path);
             set.spawn(async move {
                 if cancel.load(Ordering::Relaxed) {
                     anyhow::bail!("Cancelled");
@@ -98,16 +94,18 @@ impl EpisodeWorker {
         &self,
         ep: &Episode,
         segments: &[PathBuf],
-        temp_dir: &Path,
+        temp_dir: &OwnedTempDir,
     ) -> Result<u64> {
         self.emit(ep.index, EpisodeStage::Merging, 0.88);
         let output_path = ep.output_path(&self.base_dir);
         if let Some(parent) = output_path.parent() {
             fs::create_dir_all(parent)?;
         }
+        let concat_list = temp_dir.path().join(CONCAT_LIST_FILENAME);
+        temp_dir.register_file(&concat_list);
         self.processor
-            .concat_segments(segments, &output_path, temp_dir)?;
-        let _ = fs::remove_dir_all(temp_dir);
+            .concat_segments(segments, &output_path, temp_dir.path())?;
+        temp_dir.cleanup();
         let size = fs::metadata(&output_path).map(|m| m.len()).unwrap_or(0);
         self.emit(ep.index, EpisodeStage::Tagging, 0.95);
         let _ = self.processor.tag_audio(ep, &output_path).await;
@@ -123,7 +121,6 @@ pub async fn run_download_job(
 ) {
     let started = Instant::now();
     let _ = make_dirs(&job.download_dir);
-    let _ = delete_all_temp_folders(&job.download_dir);
 
     let parser = Arc::new(M3U8Parser::new(
         clients.authenticated,
@@ -217,4 +214,134 @@ fn emit_episode_error(
         stage,
         progress: 0.0,
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::Command;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    async fn spawn_mock_hls_server(ts_bytes: Vec<u8>) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let base = format!("http://{addr}");
+        let m3u8_ok = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXTINF:1.0,\nseg0.ts\n#EXT-X-ENDLIST\n".to_string();
+        let m3u8_fail = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXTINF:1.0,\nbad.ts\n#EXT-X-ENDLIST\n".to_string();
+        tokio::spawn(async move {
+            for _ in 0..8 {
+                let Ok((mut sock, _)) = listener.accept().await else {
+                    break;
+                };
+                let mut buf = [0u8; 1024];
+                let n = sock.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let (status, ctype, body): (&str, &str, Vec<u8>) = if req.contains("/ok.m3u8") {
+                    (
+                        "200 OK",
+                        "application/vnd.apple.mpegurl",
+                        m3u8_ok.clone().into_bytes(),
+                    )
+                } else if req.contains("/fail.m3u8") {
+                    (
+                        "200 OK",
+                        "application/vnd.apple.mpegurl",
+                        m3u8_fail.clone().into_bytes(),
+                    )
+                } else if req.contains("/seg0.ts") {
+                    ("200 OK", "video/mp2t", ts_bytes.clone())
+                } else {
+                    ("500 Internal Server Error", "text/plain", b"boom".to_vec())
+                };
+                let hdr = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = sock.write_all(hdr.as_bytes()).await;
+                let _ = sock.write_all(&body).await;
+            }
+        });
+        base
+    }
+
+    #[tokio::test]
+    async fn run_download_job_isolates_temp_and_preserves_unrelated_dir() {
+        let base = std::env::temp_dir().join(format!("kukufm-dl-job-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let unrelated = base.join("unrelated_show").join("temp").join("keep.txt");
+        fs::create_dir_all(unrelated.parent().expect("parent")).expect("mkdir");
+        fs::write(&unrelated, b"do not delete").expect("write");
+
+        let ts_path = base.join("sample.ts");
+        let status = Command::new("ffmpeg")
+            .args([
+                "-v",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=1",
+                "-c:a",
+                "aac",
+                "-f",
+                "mpegts",
+            ])
+            .arg(&ts_path)
+            .status()
+            .expect("ffmpeg");
+        assert!(status.success(), "ffmpeg failed generating sample.ts");
+        let ts_bytes = fs::read(&ts_path).expect("read sample.ts");
+        let server_url = spawn_mock_hls_server(ts_bytes).await;
+
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let clients = HttpClientPair {
+            authenticated: reqwest::Client::new(),
+            downloader: reqwest::Client::new(),
+            cookie_count: 0,
+        };
+        let ep_ok = Episode {
+            show_title: "TestShow".to_string(),
+            title: "Ep1".to_string(),
+            index: 1,
+            hls_url: format!("{server_url}/ok.m3u8"),
+            cover_url: String::new(),
+            author: "Tester".to_string(),
+        };
+        let ep_fail = Episode {
+            show_title: "TestShow".to_string(),
+            title: "Ep2".to_string(),
+            index: 2,
+            hls_url: format!("{server_url}/fail.m3u8"),
+            cover_url: String::new(),
+            author: "Tester".to_string(),
+        };
+        let job = DownloadJob {
+            episodes: vec![ep_ok.clone(), ep_fail],
+            parallel_downloads: 2,
+            download_dir: base.clone(),
+            cancel: Arc::new(AtomicBool::new(false)),
+        };
+        run_download_job(clients, job, tx).await;
+        let mut completed = 0;
+        while let Ok(ev) = rx.try_recv() {
+            if let DownloadEvent::Finished { completed: c, .. } = ev {
+                completed = c;
+            }
+        }
+        assert_eq!(completed, 1);
+        assert!(ep_ok.output_path(&base).exists());
+        assert_eq!(
+            fs::read(&unrelated).expect("unrelated survived"),
+            b"do not delete"
+        );
+        let pid_prefix = format!("kukufm-dl-{}-", std::process::id());
+        let leftover = fs::read_dir(std::env::temp_dir())
+            .expect("read temp_dir")
+            .filter_map(|e| e.ok())
+            .any(|e| e.file_name().to_string_lossy().starts_with(&pid_prefix));
+        assert!(!leftover, "found leftover kukufm-dl temp dir");
+        let _ = fs::remove_dir_all(&base);
+    }
 }

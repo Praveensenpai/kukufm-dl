@@ -51,7 +51,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 ### `src/domain.rs` (Role: domain, Lines: 2)
 - **Responsibility**: Core domain logic in src/domain.rs
 
-### `src/infra/audio.rs` (Role: infra, Lines: 98)
+### `src/infra/audio.rs` (Role: infra, Lines: 100)
 - **Responsibility**: Core infra logic in src/infra/audio.rs
 - **Imports**: use anyhow :: { bail , Context , Result } , use lofty :: prelude :: * , use lofty :: probe :: Probe , use lofty :: tag :: Tag , use reqwest :: Client , use std :: fs , use std :: io :: Write , use std :: path :: { Path , PathBuf } , use std :: process :: Command , use crate :: domain :: models :: Episode 
 - **Types & Enums**:
@@ -80,9 +80,9 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn new (source : & CookieSource) -> Result < Self >
   ```
 
-### `src/infra/downloader.rs` (Role: infra, Lines: 220)
+### `src/infra/downloader.rs` (Role: infra, Lines: 347)
 - **Responsibility**: Core infra logic in src/infra/downloader.rs
-- **Imports**: use anyhow :: { Context , Result } , use std :: fs , use std :: path :: { Path , PathBuf } , use std :: sync :: atomic :: { AtomicBool , Ordering } , use std :: sync :: Arc , use std :: time :: Instant , use tokio :: sync :: { mpsc , Semaphore } , use tokio :: task :: JoinSet , use crate :: domain :: models :: { DownloadEvent , Episode , EpisodeStage } , use crate :: infra :: audio :: AudioProcessor , use crate :: infra :: client :: HttpClientPair , use crate :: infra :: m3u8 :: M3U8Parser , use crate :: infra :: utils :: { delete_all_temp_folders , make_dirs } 
+- **Imports**: use anyhow :: { Context , Result } , use std :: fs , use std :: path :: PathBuf , use std :: sync :: atomic :: { AtomicBool , Ordering } , use std :: sync :: Arc , use std :: time :: Instant , use tokio :: sync :: { mpsc , Semaphore } , use tokio :: task :: JoinSet , use crate :: domain :: models :: { DownloadEvent , Episode , EpisodeStage } , use crate :: infra :: audio :: { AudioProcessor , CONCAT_LIST_FILENAME } , use crate :: infra :: client :: HttpClientPair , use crate :: infra :: m3u8 :: M3U8Parser , use crate :: infra :: utils :: { make_dirs , OwnedTempDir } 
 - **Types & Enums**:
   ```rust
   pub struct DownloadJob
@@ -131,13 +131,21 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn install_current_exe (release : & ReleaseInfo) -> Result < PathBuf , String >
   ```
 
-### `src/infra/utils.rs` (Role: infra, Lines: 41)
+### `src/infra/utils.rs` (Role: infra, Lines: 225)
 - **Responsibility**: Core infra logic in src/infra/utils.rs
-- **Imports**: use anyhow :: Result , use std :: fs , use std :: path :: Path 
+- **Imports**: use anyhow :: { bail , Context , Result } , use std :: collections :: HashSet , use std :: fs :: { self , OpenOptions } , use std :: io :: { ErrorKind , Write } , use std :: path :: { Path , PathBuf } , use std :: sync :: atomic :: { AtomicU64 , Ordering } , use std :: sync :: Mutex , use std :: time :: { SystemTime , UNIX_EPOCH } 
+- **Types & Enums**:
+  ```rust
+  pub struct OwnedTempDir
+  ```
 - **Public Functions & Signatures**:
   ```rust
   fn make_dirs < P : AsRef < Path > > (path : P) -> Result < () >
-  fn delete_all_temp_folders < P : AsRef < Path > > (base_path : P) -> Result < () >
+  fn create (ep_index : usize) -> Result < Self >
+  fn create_in (parent : & Path , ep_index : usize) -> Result < Self >
+  fn path (& self) -> & Path
+  fn register_file (& self , file_path : & Path)
+  fn cleanup (& self)
   fn human_readable_size (size : u64) -> String
   ```
 
