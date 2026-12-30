@@ -4,6 +4,7 @@ version = "0.5.1"
 edition = "2021"
 description = "Desktop downloader for KukuFM episodes built with Rust and iced"
 license = "MIT"
+repository = "https://github.com/Praveensenpai/kukufm-dl"
 
 [dependencies]
 koushin = { git = "https://github.com/Praveensenpai/koushin.git", tag = "v0.1.0" }
