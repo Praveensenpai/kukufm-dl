@@ -121,35 +121,14 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn download_segment (& self , url : & str , target_path : PathBuf) -> Result < PathBuf >
   ```
 
-### `src/infra/self_update/json.rs` (Role: infra, Lines: 108)
-- **Responsibility**: Core infra logic in src/infra/self_update/json.rs
-
-### `src/infra/self_update/tests.rs` (Role: infra, Lines: 82)
-- **Responsibility**: Core infra logic in src/infra/self_update/tests.rs
-- **Imports**: use super :: * 
-
-### `src/infra/self_update.rs` (Role: infra, Lines: 308)
+### `src/infra/self_update.rs` (Role: infra, Lines: 27)
 - **Responsibility**: Core infra logic in src/infra/self_update.rs
-- **Imports**: use std :: env , use std :: fs , use std :: io :: Write , use std :: path :: { Path , PathBuf } , use std :: process :: Command , use std :: time :: { SystemTime , UNIX_EPOCH } , use json :: { extract_assets , extract_json_bool , extract_json_string , extract_json_u64 } 
-- **Types & Enums**:
-  ```rust
-  pub struct UpdateState
-  pub struct ReleaseInfo
-  ```
+- **Imports**: use std :: path :: PathBuf , pub use koushin :: ReleaseInfo 
 - **Public Functions & Signatures**:
   ```rust
   fn current_version () -> & 'static str
-  fn parse_semver (raw : & str) -> Option < (u64 , u64 , u64) >
-  fn is_newer_version (current : & str , candidate : & str) -> bool
-  fn update_state_path () -> PathBuf
-  fn load_update_state (path : & Path) -> UpdateState
-  fn save_update_state (path : & Path , state : & UpdateState) -> Result < () , String >
-  fn should_check_for_update (state : & UpdateState , now : u64) -> bool
-  fn parse_release_json (raw : & str , os : & str , arch : & str) -> Result < ReleaseInfo , String >
-  fn fetch_latest_release () -> Result < ReleaseInfo , String >
   fn check_update_if_due () -> Option < ReleaseInfo >
   fn install_current_exe (release : & ReleaseInfo) -> Result < PathBuf , String >
-  fn install_release_to (release : & ReleaseInfo , target_exe : & Path) -> Result < () , String >
   ```
 
 ### `src/infra/utils.rs` (Role: infra, Lines: 41)
